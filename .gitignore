@@ -1,0 +1,13 @@
+# Environment
+.env
+.env.local
+.env*.local
+
+# Netlify
+.netlify/
+
+# macOS
+.DS_Store
+
+# Node
+node_modules/

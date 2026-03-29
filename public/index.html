@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Game Market Sentinel</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --accent: #00FFB2; --accent2: #FF3F6B; --accent3: #7B5EFF;
+  --bg: #0D0D14; --bg2: #13131C; --bg3: #1C1C28;
+  --border: rgba(255,255,255,0.08); --text: #E8E8F0; --muted: #6B6B82;
+}
+html, body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif; min-height: 100vh; }
+.app { max-width: 960px; margin: 0 auto; padding: 28px 20px; }
+.header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 14px; }
+.header-left { display: flex; align-items: center; gap: 12px; }
+.logo { width: 38px; height: 38px; background: linear-gradient(135deg, #7B5EFF, #00FFB2); border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.title { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+.sub { font-size: 11px; color: var(--muted); font-family: monospace; margin-top: 1px; }
+.scan-btn { background: var(--accent); color: #000; border: none; padding: 11px 22px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: opacity .15s, transform .1s; letter-spacing: 0.2px; flex-shrink: 0; }
+.scan-btn:hover:not(:disabled) { opacity: .85; }
+.scan-btn:active:not(:disabled) { transform: scale(.97); }
+.scan-btn:disabled { opacity: .5; cursor: not-allowed; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: #000; flex-shrink: 0; }
+.scanning .dot { animation: blink .7s ease-in-out infinite alternate; }
+@keyframes blink { to { opacity: .2; transform: scale(.6); } }
+.error-bar { background: rgba(255,63,107,.1); border: 1px solid rgba(255,63,107,.25); border-radius: 10px; padding: 12px 16px; font-size: 13px; color: #FF6B8A; margin-bottom: 16px; display: none; line-height: 1.6; }
+.error-bar.show { display: block; }
+.last-scan { font-family: monospace; font-size: 11px; color: var(--muted); margin-bottom: 20px; display: none; }
+.last-scan.show { display: block; }
+.tabs { display: flex; gap: 4px; background: var(--bg2); border: 1px solid var(--border); border-radius: 11px; padding: 4px; margin-bottom: 22px; overflow-x: auto; }
+.tab { flex: 1; min-width: 90px; padding: 8px 10px; border-radius: 8px; border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; text-align: center; transition: all .15s; }
+.tab.active { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+.tab:hover:not(.active) { color: var(--text); }
+.panel { display: none; animation: fadeIn .25s ease; }
+.panel.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.empty { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 13px; line-height: 2; border: 1px dashed var(--border); border-radius: 13px; }
+.empty-icon { font-size: 34px; margin-bottom: 12px; opacity: .45; }
+.empty strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 14px; }
+.spinner-wrap { text-align: center; padding: 60px 20px; }
+.spinner { width: 30px; height: 30px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; margin: 0 auto 14px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin-label { font-family: monospace; font-size: 12px; color: var(--accent); }
+.summary { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin-bottom: 20px; font-size: 13px; color: var(--muted); line-height: 1.75; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+@media (max-width: 540px) { .two-col { grid-template-columns: 1fr; } }
+.block { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.block-title { font-size: 13px; font-weight: 600; margin-bottom: 12px; color: var(--text); }
+.sec { font-size: 10px; font-family: monospace; color: var(--muted); letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 13px; display: flex; align-items: center; gap: 8px; }
+.sec::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; position: relative; overflow: hidden; transition: border-color .2s, transform .15s; }
+.card:hover { border-color: rgba(255,255,255,.18); transform: translateY(-1px); }
+.card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--ca, var(--accent3)); }
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+.card-title { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.badge { font-family: monospace; font-size: 10px; padding: 3px 8px; border-radius: 4px; white-space: nowrap; flex-shrink: 0; font-weight: 600; }
+.b-hot { background: rgba(255,63,107,.15); color: #FF6B8A; }
+.b-up  { background: rgba(0,255,178,.12); color: var(--accent); }
+.b-new { background: rgba(123,94,255,.15); color: #A78BFF; }
+.card-desc { font-size: 13px; color: var(--muted); line-height: 1.65; margin-bottom: 11px; }
+.card-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: var(--bg3); color: var(--muted); border: 1px solid var(--border); font-family: monospace; }
+.bar-list { display: flex; flex-direction: column; gap: 14px; }
+.bar-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+.bar-name { font-size: 13px; font-weight: 500; }
+.bar-val { font-size: 11px; font-family: monospace; color: var(--muted); }
+.bar-track { height: 5px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 3px; transition: width 1.1s cubic-bezier(.4,0,.2,1); }
+.ts { font-family: monospace; font-size: 11px; color: var(--muted); text-align: center; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">🎮</div>
+      <div>
+        <div class="title">Game Market Sentinel</div>
+        <div class="sub">AI-powered industry sentiment tracker</div>
+      </div>
+    </div>
+    <button class="scan-btn" id="scanBtn" onclick="runScan()">
+      <span class="dot"></span> Scan Now
+    </button>
+  </div>
+  <div class="error-bar" id="errorBar"></div>
+  <div class="last-scan" id="lastScan"></div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('overview')">Overview</button>
+    <button class="tab" onclick="switchTab('tech')">🔬 Tech</button>
+    <button class="tab" onclick="switchTab('hype')">🔥 Hyped</button>
+    <button class="tab" onclick="switchTab('underrated')">💎 Underrated</button>
+    <button class="tab" onclick="switchTab('genres')">📊 Genres</button>
+  </div>
+  <div class="panel active" id="panel-overview"><div class="empty"><div class="empty-icon">📡</div><strong>No scan yet</strong>Hit "Scan Now" to pull fresh sentiment data from across the game industry.</div></div>
+  <div class="panel" id="panel-tech"><div class="empty"><div class="empty-icon">🔬</div><strong>Tech trends will appear here</strong></div></div>
+  <div class="panel" id="panel-hype"><div class="empty"><div class="empty-icon">🔥</div><strong>Most hyped games will appear here</strong></div></div>
+  <div class="panel" id="panel-underrated"><div class="empty"><div class="empty-icon">💎</div><strong>Underrated genres will appear here</strong></div></div>
+  <div class="panel" id="panel-genres"><div class="empty"><div class="empty-icon">📊</div><strong>Genre health will appear here</strong></div></div>
+</div>
+<script>
+const TABS = ['overview','tech','hype','underrated','genres'];
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((el,i) => el.classList.toggle('active', TABS[i]===t));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-'+t).classList.add('active');
+}
+function setLoading() {
+  TABS.forEach(t => { document.getElementById('panel-'+t).innerHTML = `<div class="spinner-wrap"><div class="spinner"></div><div class="spin-label">scanning industry data...</div></div>`; });
+}
+async function runScan() {
+  const btn = document.getElementById('scanBtn');
+  const errBar = document.getElementById('errorBar');
+  btn.disabled = true; btn.classList.add('scanning');
+  btn.innerHTML = '<span class="dot"></span> Scanning...';
+  errBar.classList.remove('show');
+  setLoading();
+  try {
+    const res = await fetch('/api/scan');
+    if (!res.ok) { const e = await res.text(); throw new Error(`Server error ${res.status}: ${e.slice(0,200)}`); }
+    const d = await res.json();
+    if (d.error) throw new Error(d.error);
+    renderAll(d);
+    const ls = document.getElementById('lastScan');
+    ls.textContent = `Last scan: ${d.scanDate || new Date().toLocaleString()}`;
+    ls.classList.add('show');
+  } catch(e) {
+    errBar.textContent = '⚠ ' + e.message;
+    errBar.classList.add('show');
+    TABS.forEach(t => { document.getElementById('panel-'+t).innerHTML = `<div class="empty"><div class="empty-icon">⚠</div><strong>Scan failed</strong>${e.message}</div>`; });
+  }
+  btn.disabled = false; btn.classList.remove('scanning');
+  btn.innerHTML = '<span class="dot"></span> Scan Again';
+}
+function renderAll(d) { renderOverview(d); renderTech(d.techTrends||[]); renderHype(d.hypedGames||[]); renderUnderrated(d.underratedGenres||[]); renderGenres(d.genreHealth||[]); }
+function renderOverview(d) {
+  const th=(d.hypedGames||[])[0], tt=(d.techTrends||[])[0];
+  document.getElementById('panel-overview').innerHTML = `
+    <div class="summary">${d.summary||''}</div>
+    <div class="sec">snapshot</div>
+    <div class="two-col">
+      <div class="block"><div class="block-title">🔬 Top tech trend</div>
+        <div style="font-size:15px;font-weight:700;color:var(--accent);margin-bottom:5px">${tt?.name||'—'}</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.6">${(tt?.desc||'').slice(0,100)}…</div>
+      </div>
+      <div class="block"><div class="block-title">🔥 Most hyped</div>
+        <div style="font-size:15px;font-weight:700;color:#FF6B8A;margin-bottom:5px">${th?.title||'—'}</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.6">${th?.platform||''} · ${(th?.desc||'').slice(0,80)}…</div>
+      </div>
+    </div>
+    <div class="sec">genre performance</div>
+    <div class="block"><div class="bar-list">
+      ${(d.genreHealth||[]).map(g=>`<div>
+        <div class="bar-top"><span class="bar-name">${g.genre}</span><span class="bar-val">${g.score}/100 · ${g.trend==='up'?'↑ rising':g.trend==='down'?'↓ declining':'→ stable'}</span></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${g.score}%;background:${g.score>75?'var(--accent)':g.score>50?'var(--accent3)':'var(--muted)'}"></div></div>
+      </div>`).join('')}
+    </div></div>
+    <div class="ts">Powered by Claude + web search · ${d.scanDate||''}</div>`;
+}
+function renderTech(items) {
+  const c={hot:'var(--accent2)',rising:'var(--accent)',emerging:'var(--accent3)'};
+  document.getElementById('panel-tech').innerHTML = `<div class="sec">technologies</div><div class="cards-grid">
+    ${items.map(t=>`<div class="card" style="--ca:${c[t.status]||'var(--accent3)'}">
+      <div class="card-head"><div class="card-title">${t.name}</div><span class="badge ${t.status==='hot'?'b-hot':t.status==='rising'?'b-up':'b-new'}">${(t.status||'').toUpperCase()}</span></div>
+      <div class="card-desc">${t.desc}</div>
+      <div class="card-tags">${(t.tags||[]).map(x=>`<span class="tag">${x}</span>`).join('')}</div>
+    </div>`).join('')}</div>`;
+}
+function renderHype(items) {
+  const c={extreme:'var(--accent2)',massive:'#FF3F6B',high:'var(--accent3)'};
+  document.getElementById('panel-hype').innerHTML = `<div class="sec">most hyped titles</div><div class="cards-grid">
+    ${items.map(g=>`<div class="card" style="--ca:${c[g.hype]||'var(--accent3)'}">
+      <div class="card-head"><div class="card-title">${g.title}</div><span class="badge b-hot">${(g.hype||'').toUpperCase()}</span></div>
+      <div class="card-desc">${g.desc}</div>
+      <div class="card-tags"><span class="tag">${g.platform||'Multi-platform'}</span></div>
+    </div>`).join('')}</div>`;
+}
+function renderUnderrated(items) {
+  document.getElementById('panel-underrated').innerHTML = `<div class="sec">hidden potential</div><div class="cards-grid">
+    ${items.map(u=>`<div class="card" style="--ca:var(--accent)">
+      <div class="card-head"><div class="card-title">💎 ${u.genre}</div><span class="badge b-up">${u.potential||'high'}</span></div>
+      <div class="card-desc">${u.desc}</div>
+      <div class="card-tags"><span class="tag">e.g. ${u.example||'various'}</span></div>
+    </div>`).join('')}</div>`;
+}
+function renderGenres(items) {
+  const s=[...items].sort((a,b)=>b.score-a.score);
+  document.getElementById('panel-genres').innerHTML = `<div class="sec">genre health scores</div><div class="block"><div class="bar-list">
+    ${s.map(g=>`<div>
+      <div class="bar-top"><span class="bar-name">${g.genre}</span>
+        <span class="bar-val" style="color:${g.trend==='up'?'var(--accent)':g.trend==='down'?'var(--accent2)':'var(--muted)'}">${g.score}/100 ${g.trend==='up'?'↑':g.trend==='down'?'↓':'→'} ${g.note||''}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${g.score}%;background:${g.score>75?'var(--accent)':g.score>50?'var(--accent3)':'#FF6B8A'}"></div></div>
+    </div>`).join('')}
+  </div></div>`;
+}
+</script>
+</body>
+</html>
